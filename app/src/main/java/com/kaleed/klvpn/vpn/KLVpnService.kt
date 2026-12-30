@@ -12,6 +12,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.kaleed.klvpn.R
+import com.kaleed.klvpn.data.NetCheck
 import com.kaleed.klvpn.ui.MainActivity
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
@@ -31,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -110,8 +112,23 @@ class KLVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             commandServer = server
             server.start()
             server.startOrReloadService(config, OverrideOptions())
-            VpnController.onConnected()
-            Log.i(TAG, "connected: $name")
+
+            // The service can start even when the server is dead. Prove the tunnel really
+            // carries traffic before telling the user it is connected.
+            var ip: String? = null
+            for (attempt in 0 until 3) {
+                ip = NetCheck.check()
+                if (ip != null) break
+                delay(1200)
+            }
+            if (ip == null) {
+                Log.w(TAG, "no internet through $name")
+                VpnController.onFailed("No internet through this server — trying another…")
+                shutdown()
+                return
+            }
+            VpnController.onConnected(ip)
+            Log.i(TAG, "connected: $name (ip $ip)")
         } catch (e: Exception) {
             Log.e(TAG, "connect failed", e)
             VpnController.onFailed(e.message ?: e.javaClass.simpleName)
@@ -197,12 +214,6 @@ class KLVpnService : VpnService(), PlatformInterface, CommandServerHandler {
             if (!dns.isNullOrEmpty()) builder.addDnsServer(dns) else builder.addDnsServer("1.1.1.1")
         } catch (_: Exception) {
             builder.addDnsServer("1.1.1.1")
-        }
-
-        // Never route our own traffic through the tunnel.
-        try {
-            builder.addDisallowedApplication(packageName)
-        } catch (_: Exception) {
         }
 
         val pfd = builder.establish() ?: throw IllegalStateException("VPN permission denied")

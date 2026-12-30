@@ -43,7 +43,7 @@ object ConfigBuilder {
                     .put("mtu", 9000)
                     .put("auto_route", true)
                     .put("strict_route", true)
-                    .put("stack", "system")
+                    .put("stack", "mixed")
             )
         )
 
@@ -63,7 +63,15 @@ object ConfigBuilder {
                 .put("default_domain_resolver", "local")
                 .put(
                     "rules",
-                    JSONArray().put(JSONObject().put("action", "hijack-dns").put("protocol", "dns"))
+                    JSONArray()
+                        .put(JSONObject().put("action", "sniff"))
+                        .put(JSONObject().put("protocol", "dns").put("action", "hijack-dns"))
+                        .put(
+                            JSONObject()
+                                .put("ip_is_private", true)
+                                .put("action", "route")
+                                .put("outbound", "direct")
+                        )
                 )
         )
 

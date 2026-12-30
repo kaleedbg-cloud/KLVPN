@@ -123,6 +123,7 @@ fun AppRoot(onConnect: (Server) -> Unit) {
     val vpnState by VpnController.state.collectAsStateWithLifecycle()
     val activeId by VpnController.serverId.collectAsStateWithLifecycle()
     val error by VpnController.error.collectAsStateWithLifecycle()
+    val exitIp by VpnController.exitIp.collectAsStateWithLifecycle()
 
     val selected: Server? = servers.firstOrNull { it.id == selectedId }
         ?: saved.firstOrNull { it.id == selectedId }
@@ -164,6 +165,28 @@ fun AppRoot(onConnect: (Server) -> Unit) {
             info = "Updated · ${remote.size} servers"
             if (selectedId == null) selectedId = remote.firstOrNull()?.id
             pingAll(remote)
+        }
+    }
+
+    var autoTries by remember { mutableIntStateOf(0) }
+    var autoIds by remember { mutableStateOf(setOf<String>()) }
+
+    LaunchedEffect(vpnState, error) {
+        if (vpnState == VpnController.State.CONNECTED) {
+            autoTries = 0
+            autoIds = emptySet()
+        }
+        if (vpnState == VpnController.State.DISCONNECTED && error != null && autoTries < 3) {
+            val next = servers
+                .filter { it.id !in autoIds && it.id != selectedId }
+                .sortedWith(compareBy({ pings[it.id] == null }, { pings[it.id] ?: Int.MAX_VALUE }))
+                .firstOrNull()
+            if (next != null) {
+                autoTries += 1
+                autoIds = autoIds + next.id
+                selectedId = next.id
+                onConnect(next)
+            }
         }
     }
 
@@ -214,6 +237,7 @@ fun AppRoot(onConnect: (Server) -> Unit) {
                     state = vpnState,
                     selected = selected,
                     ping = selected?.let { pings[it.id] },
+                    exitIp = exitIp,
                     error = error,
                     loading = loading,
                     onToggle = {
@@ -285,6 +309,7 @@ fun ConnectTab(
     state: VpnController.State,
     selected: Server?,
     ping: Int?,
+    exitIp: String?,
     error: String?,
     loading: Boolean,
     onToggle: () -> Unit,
@@ -369,6 +394,11 @@ fun ConnectTab(
             }
         } else if (loading) {
             Text("Loading servers…", color = TextDim)
+        }
+
+        if (connected && exitIp != null) {
+            Spacer(Modifier.height(8.dp))
+            Text("exit IP $exitIp", color = TextDim, fontSize = 12.sp)
         }
 
         if (error != null) {

@@ -14,10 +14,12 @@ object VpnController {
     val serverId = MutableStateFlow<String?>(null)
     val serverLabel = MutableStateFlow<String?>(null)
     val error = MutableStateFlow<String?>(null)
+    val exitIp = MutableStateFlow<String?>(null)
 
     fun start(context: Context, server: Server) {
         val config = ConfigBuilder.build(server)
         error.value = null
+        exitIp.value = null
         serverId.value = server.id
         serverLabel.value = server.label
         state.value = State.CONNECTING
@@ -34,7 +36,8 @@ object VpnController {
         )
     }
 
-    internal fun onConnected() {
+    internal fun onConnected(ip: String?) {
+        exitIp.value = ip
         state.value = State.CONNECTED
     }
 

@@ -9,6 +9,8 @@ Free VPN client for Android — sing-box core, free public servers, no account, 
   so it still works when the list host is blocked
 - Saved servers: a server you connected to once is remembered and comes back first
 - Ping test per server, sorted fastest-first
+- After connecting, the app checks that traffic really flows (exit IP); a dead server is
+  dropped automatically and the next one is tried
 - Material 3 dark UI
 
 ## How it works

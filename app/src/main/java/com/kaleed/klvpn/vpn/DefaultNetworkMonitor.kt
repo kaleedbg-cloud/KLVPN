@@ -18,11 +18,19 @@ class DefaultNetworkMonitor(private val connectivity: ConnectivityManager) {
 
     var onNetworkChanged: (() -> Unit)? = null
 
+    private fun isVpn(network: Network): Boolean {
+        val caps = connectivity.getNetworkCapabilities(network)
+        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true
+        val name = connectivity.getLinkProperties(network)?.interfaceName ?: return false
+        return name.startsWith("tun")
+    }
+
     fun start(listener: InterfaceUpdateListener) {
         this.listener = listener
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                if (isVpn(network)) return
                 val previous = defaultNetwork
                 defaultNetwork = network
                 update(network)
@@ -32,7 +40,7 @@ class DefaultNetworkMonitor(private val connectivity: ConnectivityManager) {
             }
 
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                if (network == defaultNetwork) update(network)
+                if (network == defaultNetwork && !isVpn(network)) update(network)
             }
 
             override fun onLost(network: Network) {
@@ -51,17 +59,25 @@ class DefaultNetworkMonitor(private val connectivity: ConnectivityManager) {
 
         val handler = Handler(Looper.getMainLooper())
         try {
-            if (Build.VERSION.SDK_INT >= 31) {
-                connectivity.registerBestMatchingNetworkCallback(request, callback, handler)
-            } else {
-                connectivity.requestNetwork(request, callback, handler)
+            when {
+                Build.VERSION.SDK_INT >= 31 ->
+                    connectivity.registerBestMatchingNetworkCallback(request, callback, handler)
+
+                Build.VERSION.SDK_INT >= 28 ->
+                    connectivity.requestNetwork(request, callback, handler)
+
+                else ->
+                    connectivity.registerDefaultNetworkCallback(callback, handler)
             }
         } catch (e: Exception) {
-            // ignore: monitor is best-effort
+            // monitor is best-effort
         }
 
-        defaultNetwork = connectivity.activeNetwork
-        defaultNetwork?.let { update(it) }
+        val active = connectivity.activeNetwork
+        if (active != null && !isVpn(active)) {
+            defaultNetwork = active
+            update(active)
+        }
     }
 
     fun stop() {
@@ -80,6 +96,7 @@ class DefaultNetworkMonitor(private val connectivity: ConnectivityManager) {
         try {
             val props = connectivity.getLinkProperties(network) ?: return
             val name = props.interfaceName ?: return
+            if (name.startsWith("tun")) return
             var index = 0
             for (attempt in 0 until 10) {
                 try {
