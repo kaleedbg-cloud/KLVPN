@@ -21,6 +21,12 @@ Free VPN client for Android — sing-box core, free public servers, no account, 
   - `assets/seed.json` is bundled so first launch works offline
 - No backend, no analytics, no login
 
+## Download
+
+[Releases → latest → app-debug.apk](https://github.com/kaleedbg-cloud/KLVPN/releases/tag/latest)
+
+Install it, open KLVPN, tap the big button, allow the VPN permission prompt.
+
 ## Build
 
 GitHub Actions builds a debug APK on every push to `main` and uploads it to the
