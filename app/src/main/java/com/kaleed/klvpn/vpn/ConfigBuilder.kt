@@ -60,6 +60,7 @@ object ConfigBuilder {
             JSONObject()
                 .put("auto_detect_interface", true)
                 .put("final", "proxy")
+                .put("default_domain_resolver", "local")
                 .put(
                     "rules",
                     JSONArray().put(JSONObject().put("action", "hijack-dns").put("protocol", "dns"))
