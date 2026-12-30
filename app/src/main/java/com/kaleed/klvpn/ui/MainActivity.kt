@@ -23,15 +23,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -185,19 +184,19 @@ fun AppRoot(onConnect: (Server) -> Unit) {
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0 },
-                    icon = { Icon(Icons.Filled.Bolt, contentDescription = null) },
+                    icon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                     label = { Text("Connect") }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
-                    icon = { Icon(Icons.Filled.Public, contentDescription = null) },
+                    icon = { Icon(Icons.Filled.List, contentDescription = null) },
                     label = { Text("Servers") }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
-                    icon = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
+                    icon = { Icon(Icons.Filled.Star, contentDescription = null) },
                     label = { Text("Saved") }
                 )
                 NavigationBarItem(
@@ -322,7 +321,7 @@ fun ConnectTab(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
-                    imageVector = if (connected) Icons.Filled.Shield else Icons.Filled.PowerSettingsNew,
+                    imageVector = if (connected) Icons.Filled.Check else Icons.Filled.Lock,
                     contentDescription = null,
                     tint = if (connected) Color(0xFF00210F) else TextMain,
                     modifier = Modifier.size(64.dp)
